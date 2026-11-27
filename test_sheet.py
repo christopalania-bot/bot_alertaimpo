@@ -1,33 +1,22 @@
-name: Prueba Importar Google Sheet
+import pandas as pd
 
-on:
-  workflow_dispatch: # Te da un botón manual para ejecutarlo cuando quieras
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1W0L0JQmoc_5t-ElGoLSIXs6dJsXsxYGGWelpOs8WGtU/export?format=csv&gid=0"
 
-permissions:
-  contents: write    # Permite guardar volcado_completo.csv en el repo
+# Descarga la hoja completa como texto para no perder ceros a la izquierda
+df = pd.read_csv(SHEET_URL, dtype=str)
 
-jobs:
-  probar-lectura:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
+print("=== COLUMNAS DETECTADAS ===")
+for i, col in enumerate(df.columns):
+    print(f"[{i}] '{col}'")
 
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+print(f"\nTotal de filas leídas: {len(df)}")
 
-      - name: Instalar pandas
-        run: pip install pandas
+print("\n=== ÚLTIMAS 10 FILAS CON NRO DAM ===")
+# Ajusta el nombre si en el log sale con algún espacio o tilde
+col_dam = [c for c in df.columns if "DAM" in c.upper()][0]
+df_con_dam = df[df[col_dam].notna() & (df[col_dam].str.strip() != "")]
 
-      - name: Ejecutar lectura del Sheet
-        run: python test_sheet.py
+print(df_con_dam.tail(10).to_string(index=False))
 
-      - name: Guardar CSV en el repositorio para inspección
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git add volcado_completo.csv
-          git commit -m "Prueba de volcado completo del Sheet" || exit 0
-          git push
+# Guarda una copia local en el repo para verificar que bajó toda la tabla
+df.to_csv("volcado_completo.csv", index=False, encoding="utf-8-sig")
