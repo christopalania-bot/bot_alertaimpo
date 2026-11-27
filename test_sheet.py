@@ -1,19 +1,21 @@
 import pandas as pd
 
-SHEET_URL = "https://docs.google.com/spreadsheets/d/1W0L0JQmoc_5t-ElGoLSIXs6dJsXsxYGGWelpOs8WGtU/gviz/tq?tqx=out:csv&sheet=IMPORTACIONES"
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1W0L0JQmoc_5t-ElGoLSIXs6dJsXsxYGGWelpOs8WGtU/export?format=csv&gid=0"
 
+# 1. Leer la hoja completa como texto
 df = pd.read_csv(SHEET_URL, dtype=str)
+df.columns = df.columns.str.strip()
 
-print("=== COLUMNAS DETECTADAS ===")
-for i, col in enumerate(df.columns):
-    print(f"[{i}] '{col}'")
+# 2. Seleccionar por posición exacta las columnas B, C, D, E, F, I (índices 1, 2, 3, 4, 5, 8)
+df_clean = df.iloc[:, [1, 2, 3, 4, 5, 8]].copy()
+df_clean.columns = ["ORDEN ADUANA", "NRO DAM", "ADUANA", "REGIMEN", "REFERENCIA", "OC"]
 
-print(f"\nTotal de filas leídas: {len(df)}")
+# 3. Limpiar espacios y filtrar filas que tengan al menos ORDEN ADUANA o NRO DAM
+for col in df_clean.columns:
+    df_clean[col] = df_clean[col].fillna("").str.strip()
 
-print("\n=== ÚLTIMAS 10 FILAS CON NRO DAM ===")
-col_dam = [c for c in df.columns if "DAM" in c.upper()][0]
-df_con_dam = df[df[col_dam].notna() & (df[col_dam].str.strip() != "")]
+df_clean = df_clean[(df_clean["ORDEN ADUANA"] != "") | (df_clean["NRO DAM"] != "")]
 
-print(df_con_dam.tail(10).to_string(index=False))
-
-df.to_csv("volcado_completo.csv", index=False, encoding="utf-8-sig")
+# 4. Guardar CSV limpio e imprimir vista previa en tabla
+df_clean.to_csv("datos_limpios.csv", index=False, encoding="utf-8-sig")
+print(df_clean.tail(25).to_string(index=False))
